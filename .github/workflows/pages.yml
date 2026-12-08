@@ -1,0 +1,50 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - ".github/workflows/pages.yml"
+      - "lingji_fortune_ios_project.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare iOS Web App Site
+        run: |
+          mkdir -p site
+          unzip -o lingji_fortune_ios_project.zip
+          cp lingji-fortune-ios/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png site/apple-touch-icon.png
+          python3 - << 'PY'
+          with open("lingji-fortune-ios/Resources/index.html", "r", encoding="utf-8") as f:
+              html = f.read()
+          ios_meta = '''  <meta name="apple-mobile-web-app-capable" content="yes" />
+            <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+            <meta name="apple-mobile-web-app-title" content="灵机阁" />
+            <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+          '''
+          html = html.replace("</head>", ios_meta + "</head>", 1)
+          with open("site/index.html", "w", encoding="utf-8") as f:
+              f.write(html)
+          PY
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
