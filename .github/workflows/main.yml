@@ -10,6 +10,41 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Unzip iOS Project
+        run: unzip -o lingji_fortune_ios_project.zip
+      - name: Install XcodeGen
+        run: HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+      - name: Generate Xcode Project
+        working-directory: lingji-fortune-ios
+        run: xcodegen generate
+      - name: Build Unsigned Release App
+        working-directory: lingji-fortune-ios
+        run: |
+          xcodebuild \
+            -project LingJiFortune.xcodeproj \
+            -scheme LingJiFortune \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES
+      - name: Package IPA
+        working-directory: lingji-fortune-ios
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/LingJiFortune.app Payload/
+          zip -qry LingJiFortune-v2.1.0-unsigned.ipa Payload
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lingji-fortune-ios-ipa
+          path: lingji-fortune-ios/LingJiFortune-v2.1.0-unsigned.ipa
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate Xcode Project
